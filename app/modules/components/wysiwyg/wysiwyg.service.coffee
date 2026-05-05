@@ -27,7 +27,56 @@ class WysiwygService
             @.dataConversion.setUp(@projectService.project.get('slug'))
             @.projectDataConversion[projectId] = @.dataConversion
 
-        return @.projectDataConversion[projectId].toMarkdown(html)
+        markdown = @.projectDataConversion[projectId].toMarkdown(@.normalizeTodoLists(html))
+
+        return @.cleanMarkdown(markdown)
+
+    normalizeTodoLists: (html) ->
+        return html if !html || html.indexOf('todo-list') == -1
+
+        wrapper = document.createElement('div')
+        wrapper.innerHTML = html
+
+        wrapper.querySelectorAll('ul.todo-list > li').forEach (item) ->
+            label = null
+
+            _.each item.children, (child) ->
+                if child.tagName == 'LABEL' && child.classList.contains('todo-list__label')
+                    label = child
+
+            return if !label
+
+            input = label.querySelector('input[type="checkbox"]')
+
+            return if !input
+
+            marker = if input.checked || input.hasAttribute('checked') then '[x] ' else '[ ] '
+            item.insertBefore(document.createTextNode(marker), label)
+
+            _.each Array.prototype.slice.call(label.childNodes), (child) ->
+                return if child == input
+                return if child.nodeType == 3 && !child.nodeValue.trim()
+
+                if child.nodeType == 1 && child.classList.contains('todo-list__label__description')
+                    while child.firstChild
+                        item.insertBefore(child.firstChild, label)
+                else
+                    item.insertBefore(child, label)
+
+            item.removeChild(label)
+
+            _.each Array.prototype.slice.call(item.children), (child) ->
+                if child.tagName == 'UL' && child.classList.contains('todo-list')
+                    item.insertBefore(document.createElement('p'), child)
+
+        return wrapper.innerHTML
+
+    cleanMarkdown: (markdown) ->
+        return markdown if !markdown
+
+        return markdown
+            .replace(/\n\s*<!-- -->\s*/g, '\n')
+            .replace(/\n{3,}/g, '\n\n')
 
     getHTML: (text) ->
         return "" if !text || !text.length
