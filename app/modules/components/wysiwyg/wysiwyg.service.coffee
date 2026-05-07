@@ -44,26 +44,33 @@ class WysiwygService
                 if child.tagName == 'LABEL' && child.classList.contains('todo-list__label')
                     label = child
 
-            return if !label
+            input = if label then label.querySelector('input[type="checkbox"]') else null
 
-            input = label.querySelector('input[type="checkbox"]')
+            if !input
+                _.each item.children, (child) ->
+                    if !input && child.tagName == 'INPUT' && child.getAttribute('type') == 'checkbox'
+                        input = child
 
             return if !input
 
             marker = if input.checked || input.hasAttribute('checked') then '[x] ' else '[ ] '
-            item.insertBefore(document.createTextNode(marker), label)
+            markerReference = label || input
+            item.insertBefore(document.createTextNode(marker), markerReference)
 
-            _.each Array.prototype.slice.call(label.childNodes), (child) ->
-                return if child == input
-                return if child.nodeType == 3 && !child.nodeValue.trim()
+            if label
+                _.each Array.prototype.slice.call(label.childNodes), (child) ->
+                    return if child == input
+                    return if child.nodeType == 3 && !child.nodeValue.trim()
 
-                if child.nodeType == 1 && child.classList.contains('todo-list__label__description')
-                    while child.firstChild
-                        item.insertBefore(child.firstChild, label)
-                else
-                    item.insertBefore(child, label)
+                    if child.nodeType == 1 && child.classList.contains('todo-list__label__description')
+                        while child.firstChild
+                            item.insertBefore(child.firstChild, label)
+                    else
+                        item.insertBefore(child, label)
 
-            item.removeChild(label)
+                item.removeChild(label)
+            else
+                item.removeChild(input)
 
             _.each Array.prototype.slice.call(item.children), (child) ->
                 if child.tagName == 'UL' && child.classList.contains('todo-list')
@@ -74,13 +81,33 @@ class WysiwygService
     cleanMarkdown: (markdown) ->
         return markdown if !markdown
 
-        return markdown
+        return @.normalizeMarkdownTodoLists(markdown)
             .replace(/\n\s*<!-- -->\s*/g, '\n')
             .replace(/\n{3,}/g, '\n\n')
+
+    normalizeMarkdownTodoLists: (markdown) ->
+        return markdown if !markdown
+
+        return markdown
+            .replace(/^(\s*-\s+)\\(\[[ xX]\])(?=\s+)/gm, '$1$2')
+            .replace(/^(\s*)\\(\[[ xX]\])(?=\s+)/gm, '$1- $2')
+            .replace(/^(\s*)(\[[ xX]\])(?=\s+)/gm, '$1- $2')
 
     getHTML: (text) ->
         return "" if !text || !text.length
 
+        html = @.markdownToHTML(text)
+
+        return @.renderReadTodoLists(html)
+
+    getEditorHTML: (text) ->
+        return "" if !text || !text.length
+
+        html = @.markdownToHTML(text)
+
+        return @.renderEditorTodoLists(html)
+
+    markdownToHTML: (text) ->
         projectId = @projectService.project.get('id')
 
         if !@.projectDataConversion[projectId]
@@ -88,7 +115,81 @@ class WysiwygService
             @.dataConversion.setUp(@projectService.project.get('slug'))
             @.projectDataConversion[projectId] = @.dataConversion
 
-        return @.projectDataConversion[projectId].toHtml(text)
+        return @.projectDataConversion[projectId].toHtml(@.normalizeMarkdownTodoLists(text))
+
+    renderReadTodoLists: (html) ->
+        return html if !html || (html.indexOf('[') == -1)
+
+        wrapper = document.createElement('div')
+        wrapper.innerHTML = html
+
+        @.replaceMarkdownTodoMarkers wrapper, (item, firstNode, checked) ->
+            input = document.createElement('input')
+            input.setAttribute('type', 'checkbox')
+
+            if checked
+                input.setAttribute('checked', 'checked')
+
+            firstNode.parentNode.insertBefore(input, firstNode)
+            item.classList.add('todo-list__item')
+
+            if item.parentNode && item.parentNode.tagName == 'UL'
+                item.parentNode.classList.add('todo-list')
+
+        return wrapper.innerHTML
+
+    renderEditorTodoLists: (html) ->
+        return html if !html || (html.indexOf('[') == -1)
+
+        wrapper = document.createElement('div')
+        wrapper.innerHTML = html
+
+        @.replaceMarkdownTodoMarkers wrapper, (item, firstNode, checked) ->
+            input = document.createElement('input')
+            input.setAttribute('type', 'checkbox')
+
+            if checked
+                input.setAttribute('checked', 'checked')
+
+            if firstNode.parentNode == item
+                item.insertBefore(input, firstNode)
+            else
+                markerContainer = firstNode.parentNode
+                item.insertBefore(input, markerContainer)
+
+                while markerContainer.firstChild
+                    item.insertBefore(markerContainer.firstChild, markerContainer)
+
+                item.removeChild(markerContainer)
+
+            if item.parentNode && item.parentNode.tagName == 'UL'
+                item.parentNode.classList.add('todo-list')
+
+        return wrapper.innerHTML
+
+    replaceMarkdownTodoMarkers: (wrapper, callback) ->
+        wrapper.querySelectorAll('li').forEach (item) ->
+            firstNode = null
+
+            _.each item.childNodes, (child) ->
+                if !firstNode && child.nodeType == 3 && child.nodeValue.trim()
+                    firstNode = child
+
+                if !firstNode && child.nodeType == 1 && child.tagName == 'P'
+                    _.each child.childNodes, (pChild) ->
+                        if !firstNode && pChild.nodeType == 3 && pChild.nodeValue.trim()
+                            firstNode = pChild
+
+            return if !firstNode
+
+            match = firstNode.nodeValue.match(/^(\s*)\\?\[([ xX])\]\s+/)
+            return if !match
+
+            checked = match[2].toLowerCase() == 'x'
+            firstNode.nodeValue = firstNode.nodeValue.replace(/^(\s*)\\?\[[ xX]\]\s+/, '$1')
+
+            callback(item, firstNode, checked)
+
 
     getAttachmentData: (tokens) ->
         return @attachmentsService.get(tokens[0], tokens[1]).then (response) => response.data.url
@@ -145,7 +246,9 @@ class WysiwygService
         return el.innerHTML
 
     refreshAttachmentURLFromMarkdown: (markdown) ->
-        html = @.getHTML(markdown)
+        return Promise.resolve(markdown) if !markdown || markdown.indexOf('#_taiga-refresh=') == -1
+
+        html = @.markdownToHTML(markdown)
 
         return @.refreshAttachmentURL(html).then (html) =>
             return @.getMarkdown(html)

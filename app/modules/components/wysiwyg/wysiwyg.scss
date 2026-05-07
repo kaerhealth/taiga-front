@@ -245,9 +245,10 @@ tg-html-editor .ck-content,
         color: $default-tags;
         font-style: italic;
     }
-    .task-list-item {
-        align-items: center;
-        display: flex;
+    .todo-list {
+        list-style-type: none;
+    }
+    .todo-list__item {
         list-style-type: none;
 
         input {

@@ -127,12 +127,33 @@ Wysiwyg = ($translate, $confirm, $storage, wysiwygService, animationFrame, tgLoa
 
                 throttleChange()
 
-
             $el.find('.editor-wrapper')[0].appendChild(textEditor)
 
         setHtmlEditor = (markdown) ->
             wysiwygService.refreshAttachmentURLFromMarkdown(markdown).then (markdown) =>
+                markdown = wysiwygService.normalizeMarkdownTodoLists(markdown)
+                html = wysiwygService.getEditorHTML(markdown)
+
                 textEditor.markdown = markdown
+                applyEditorHtml(html)
+
+        applyEditorHtml = (html, retries = 60) ->
+            if textEditor.htmlEditor
+                textEditor.contentHtml = html
+                textEditor.htmlEditor.content = html
+
+                if textEditor.htmlEditor.editor
+                    textEditor.htmlEditor.editor.setData(html)
+
+                if textEditor.cd
+                    textEditor.cd.detectChanges()
+
+                return
+
+            return if retries <= 0
+
+            animationFrame.add () ->
+                applyEditorHtml(html, retries - 1)
 
         $scope.setEditMode = (editMode) ->
             $scope.editMode = editMode
