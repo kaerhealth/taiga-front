@@ -22,6 +22,8 @@ cardDirective = () ->
             onClickMoveToTop: "&",
             project: "<",
             item: "<",
+            boardTime: "<?",
+            columnName: "<?",
             zoom: "<",
             zoomLevel: "<",
             archived: "<",

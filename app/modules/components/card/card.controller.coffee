@@ -13,6 +13,27 @@ class CardController
 
     constructor: (@scope) ->
 
+    $onChanges: ->
+        @.age = null
+        return unless @.inViewPort && @.boardTime
+        modified = Date.parse(@.item?.getIn(['model', 'modified_date']))
+        return unless isFinite(modified)
+
+        hours = Math.floor((@.boardTime - modified) / 3600000)
+        days = Math.floor(hours / 24)
+        label = if days >= 1 then "#{days}d" else "#{hours}h"
+        label = "<1h" if hours < 1
+        tone = ""
+        if @.columnName == "Ready for work"
+            if days >= 7
+                tone = "stale"
+            else if days >= 3
+                tone = "waiting"
+            else if days >= 1
+                tone = "recent"
+
+        @.age = {label, tone, modified}
+
     getLinkParams: () ->
         ctrl = taiga.findScope @scope, (scope) ->
             if scope && scope.ctrl

@@ -51,7 +51,8 @@ class KanbanController extends mixOf(taiga.Controller, taiga.PageMixin, taiga.Fi
         "tgProjectService",
         "tgLightboxFactory",
         "tgLoader",
-        "$timeout"
+        "$timeout",
+        "$interval"
     ]
 
     storeCustomFiltersName: 'kanban-custom-filters'
@@ -72,7 +73,7 @@ class KanbanController extends mixOf(taiga.Controller, taiga.PageMixin, taiga.Fi
     constructor: (@scope, @rootscope, @repo, @confirm, @rs, @rs2, @params, @q, @location,
                   @appMetaService, @navUrls, @events, @analytics, @translate, @errorHandlingService,
                   @model, @kanbanUserstoriesService, @storage, @filterRemoteStorageService,
-                  @projectService, @lightboxFactory, @tgLoader, @timeout) ->
+                  @projectService, @lightboxFactory, @tgLoader, @timeout, $interval) ->
         bindMethods(@)
         @kanbanUserstoriesService.reset()
         @.openFilter = false
@@ -86,6 +87,10 @@ class KanbanController extends mixOf(taiga.Controller, taiga.PageMixin, taiga.Fi
         @.isRefreshNeeded = false  # True if a lighbox is open and some event arrived
 
         return if @.applyStoredFilters(@params.pslug, "kanban-filters", @.validQueryParams)
+
+        @.boardTime = Date.now()
+        clock = $interval((=> @.boardTime = Date.now()), 60000)
+        @scope.$on "$destroy", -> $interval.cancel(clock)
 
         @scope.sectionName = @translate.instant("KANBAN.SECTION_NAME")
         @.initializeEventHandlers()
@@ -624,7 +629,13 @@ class KanbanController extends mixOf(taiga.Controller, taiga.PageMixin, taiga.Fi
             data.bulkUserstories
         )
 
-        promise.then () =>
+        promise.then (response) =>
+            for row in response.data when row.modified_date
+                story = @kanbanUserstoriesService.getUsModel(row.id)
+                if story && Date.parse(row.modified_date) > Date.parse(story.modified_date)
+                    story.modified_date = row.modified_date
+                    @kanbanUserstoriesService.refreshUserStory(row.id)
+
             @scope.$broadcast("redraw:wip")
 
             @.generateFilters()

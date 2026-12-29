@@ -97,6 +97,30 @@ $iocaine: #b400d1;
             }
         }
     }
+    .card-age {
+        align-items: center;
+        color: $color-gray800;
+        display: flex;
+        font-size: .75rem;
+        margin-left: auto;
+        padding: $wrap-padding;
+        white-space: nowrap;
+        width: fit-content;
+        svg {
+            @include svg-size(.85rem);
+            fill: currentColor;
+            margin-right: .25rem;
+        }
+        &.recent {
+            color: darken($color-link-green, 28%);
+        }
+        &.waiting {
+            color: darken($color-link-orange, 23%);
+        }
+        &.stale {
+            color: darken($color-link-red, 15%);
+        }
+    }
     &.type-us {
         .card-data {
             justify-content: space-between;

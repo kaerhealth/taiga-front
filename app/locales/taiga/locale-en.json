@@ -1653,6 +1653,7 @@
         "PAGE_DESCRIPTION": "Status: {{issueStatus }}. Type: {{issueType}}, Priority: {{issuePriority}}. Severity: {{issueSeverity}}. Description: {{issueDescription}}"
     },
     "KANBAN": {
+        "LAST_UPDATED": "Last updated {{date}}",
         "PAGE_TITLE": "Kanban - {{projectName}}",
         "PAGE_DESCRIPTION": "The kanban panel, with user stories of the project {{projectName}}: {{projectDescription}}",
         "SECTION_NAME": "Kanban",
