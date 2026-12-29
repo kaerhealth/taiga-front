@@ -31,6 +31,7 @@
         tg-card-data(
             ng-if="vm.visible('card-data')"
             item="vm.item"
+            age="vm.age"
             zoom-level="vm.zoomLevel"
             vm="vm"
         )
@@ -40,13 +41,6 @@
         images="vm.item.get('images')"
     )
     include card-templates/card-tasks
-    time.card-age(
-        ng-if="vm.age"
-        ng-class="vm.age.tone"
-        ng-attr-title="{{ 'KANBAN.LAST_UPDATED' | translate: { date: (vm.age.modified | date:'dd.MM.yyyy, HH:mm') } }}"
-    )
-        tg-svg(svg-icon="icon-clock")
-        span {{ vm.age.label }}
     include card-templates/card-unfold
 
 .card-transit-multi

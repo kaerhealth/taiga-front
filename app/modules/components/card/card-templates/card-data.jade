@@ -71,4 +71,12 @@
             class!="<%= vm.getClosedTasks().size == vm.item.getIn(['model', 'tasks']).size ? 'completed' : '' %>"
         ) <%= vm.getClosedTasks().size %> / <%= vm.item.getIn(['model', 'tasks']).size %>
         <% } %>
+        <% if (vm.age) { %>
+        time.statistic.card-age(
+            class!="<%= vm.age.tone %>"
+            title!="<%- ageTitle() %>"
+        )
+            <%= svg({svgIcon: "icon-clock" }) %>
+            span <%= vm.age.label %>
+        <% } %>
 <% } %>

@@ -945,7 +945,7 @@ module.directive("tgCardAssignedTo", [
     "tgProjectService",
     CardAssignedToDirective])
 
-CardDataDirective = ($template, $translate, avatarService, projectService, dueDateService) ->
+CardDataDirective = ($template, $translate, $filter, avatarService, projectService, dueDateService) ->
     template = $template.get("components/card/card-templates/card-data.html", true)
     svgTemplate  = _.template(CardSvgTemplate)
 
@@ -981,6 +981,11 @@ CardDataDirective = ($template, $translate, avatarService, projectService, dueDa
                 else
                     return vm.item.getIn(['model', 'total_attachments'])
 
+            ageTitle: () =>
+                return '' unless vm.age
+                return $translate.instant('KANBAN.LAST_UPDATED', {
+                    date: $filter('date')(vm.age.modified, 'dd.MM.yyyy, HH:mm')
+                })
             translate: (key, params) =>
                 return $translate.instant(key, params)
             svg: (svgData) =>
@@ -994,10 +999,12 @@ CardDataDirective = ($template, $translate, avatarService, projectService, dueDa
         scope: {
             zoomLevel: '<',
             item: '<',
+            age: '<',
             vm: '<'
         },
         link: ($scope, $el) ->
             initializeZoom = false
+            initializeAge = false
 
             onChange = () =>
                 html = render($scope.vm)
@@ -1012,6 +1019,11 @@ CardDataDirective = ($template, $translate, avatarService, projectService, dueDa
                     onChange()
                 else
                     initializeZoom = true
+            $scope.$watch 'age', () =>
+                if initializeAge
+                    onChange()
+                else
+                    initializeAge = true
 
             $scope.$on "$destroy", ->
                 $el.off()
@@ -1020,6 +1032,7 @@ CardDataDirective = ($template, $translate, avatarService, projectService, dueDa
 module.directive("tgCardData", [
     "$tgTemplate",
     "$translate",
+    "$filter",
     "tgAvatarService",
     "tgProjectService",
     "tgDueDateService",

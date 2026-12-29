@@ -14,10 +14,13 @@ class CardController
     constructor: (@scope) ->
 
     $onChanges: ->
-        @.age = null
-        return unless @.inViewPort && @.boardTime
+        unless @.inViewPort && @.boardTime
+            @.age = null
+            return
         modified = Date.parse(@.item?.getIn(['model', 'modified_date']))
-        return unless isFinite(modified)
+        unless isFinite(modified)
+            @.age = null
+            return
 
         hours = Math.floor((@.boardTime - modified) / 3600000)
         days = Math.floor(hours / 24)
@@ -32,6 +35,7 @@ class CardController
             else if days >= 1
                 tone = "recent"
 
+        return if @.age && @.age.label == label && @.age.tone == tone && @.age.modified == modified
         @.age = {label, tone, modified}
 
     getLinkParams: () ->
