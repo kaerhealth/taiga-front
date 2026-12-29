@@ -131,16 +131,6 @@ describe "tgWysiwygService", ->
         expect(result).to.contain("<li class=\"todo-list__item\"><input type=\"checkbox\">Second level</li>")
         expect(result).to.not.contain("[ ]")
 
-    it "renders editor task list html with checkbox at the start of list item", () ->
-        conversion.toHtml.returns("<ul><li><p>[ ] First level</p><ul><li>[ ] Second level</li></ul></li></ul>")
-
-        result = wysiwygService.getEditorHTML("- [ ] First level\n  - [ ] Second level")
-
-        expect(result).to.contain("<li><input type=\"checkbox\">First level<ul class=\"todo-list\">")
-        expect(result).to.contain("<li><input type=\"checkbox\">Second level</li>")
-        expect(result).to.not.contain("<p>")
-        expect(result).to.not.contain("[ ]")
-
     it "renders escaped task list markdown markers as checkbox html", () ->
         conversion.toHtml.returns("<ul><li>\\[ ] entry 1</li></ul>")
 

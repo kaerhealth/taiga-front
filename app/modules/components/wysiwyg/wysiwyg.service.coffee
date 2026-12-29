@@ -100,13 +100,6 @@ class WysiwygService
 
         return @.renderReadTodoLists(html)
 
-    getEditorHTML: (text) ->
-        return "" if !text || !text.length
-
-        html = @.markdownToHTML(text)
-
-        return @.renderEditorTodoLists(html)
-
     markdownToHTML: (text) ->
         projectId = @projectService.project.get('id')
 
@@ -118,7 +111,7 @@ class WysiwygService
         return @.projectDataConversion[projectId].toHtml(@.normalizeMarkdownTodoLists(text))
 
     renderReadTodoLists: (html) ->
-        return html if !html || (html.indexOf('[') == -1)
+        return html if !html || (html.indexOf('[') == -1 && html.indexOf('task-list-item') == -1)
 
         wrapper = document.createElement('div')
         wrapper.innerHTML = html
@@ -132,35 +125,6 @@ class WysiwygService
 
             firstNode.parentNode.insertBefore(input, firstNode)
             item.classList.add('todo-list__item')
-
-            if item.parentNode && item.parentNode.tagName == 'UL'
-                item.parentNode.classList.add('todo-list')
-
-        return wrapper.innerHTML
-
-    renderEditorTodoLists: (html) ->
-        return html if !html || (html.indexOf('[') == -1)
-
-        wrapper = document.createElement('div')
-        wrapper.innerHTML = html
-
-        @.replaceMarkdownTodoMarkers wrapper, (item, firstNode, checked) ->
-            input = document.createElement('input')
-            input.setAttribute('type', 'checkbox')
-
-            if checked
-                input.setAttribute('checked', 'checked')
-
-            if firstNode.parentNode == item
-                item.insertBefore(input, firstNode)
-            else
-                markerContainer = firstNode.parentNode
-                item.insertBefore(input, markerContainer)
-
-                while markerContainer.firstChild
-                    item.insertBefore(markerContainer.firstChild, markerContainer)
-
-                item.removeChild(markerContainer)
 
             if item.parentNode && item.parentNode.tagName == 'UL'
                 item.parentNode.classList.add('todo-list')
