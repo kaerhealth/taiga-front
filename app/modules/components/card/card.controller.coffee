@@ -14,7 +14,8 @@ class CardController
     constructor: (@scope) ->
 
     $onChanges: ->
-        unless @.inViewPort && @.boardTime
+        column = @.columnName?.toLowerCase()
+        unless @.inViewPort && @.boardTime && column in ["backlog", "ready for work"]
             @.age = null
             return
         modified = Date.parse(@.item?.getIn(['model', 'modified_date']))
@@ -27,7 +28,7 @@ class CardController
         label = if days >= 1 then "#{days}d" else "#{hours}h"
         label = "<1h" if hours < 1
         tone = ""
-        if @.columnName == "Ready for work"
+        if column == "ready for work"
             if days >= 7
                 tone = "stale"
             else if days >= 3

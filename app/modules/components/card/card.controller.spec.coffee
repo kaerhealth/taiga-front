@@ -144,7 +144,7 @@ describe "Card", ->
                 slides: false
             })
 
-    it "ages visible Kanban cards and highlights only Ready for work at elapsed day boundaries", ->
+    it "ages visible Kanban cards only in Backlog and Ready for work, highlighting Ready for work", ->
         ctrl = $controller("Card", {$scope: scope})
         modified = "2026-01-01T10:00:00Z"
         ctrl.item = Immutable.fromJS({model: {modified_date: modified}})
@@ -163,6 +163,10 @@ describe "Card", ->
         ctrl.item = Immutable.fromJS({model: {modified_date: "2026-01-08T10:00:00Z"}})
         ctrl.$onChanges()
         expect(ctrl.age.label).to.equal("<1h")
+        ctrl.columnName = "In Progress"
+        ctrl.$onChanges()
+        expect(ctrl.age).to.equal(null)
+        ctrl.columnName = "Backlog"
         ctrl.item = Immutable.fromJS({model: {}})
         ctrl.$onChanges()
         expect(ctrl.age).to.equal(null)
